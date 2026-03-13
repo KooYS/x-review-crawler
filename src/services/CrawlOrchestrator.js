@@ -10,11 +10,13 @@ export class CrawlOrchestrator {
    * @param {import('../models/CrawlState.js').CrawlState} state
    * @param {import('../messaging/MessageBus.js').MessageBus} messageBus
    * @param {import('./WebhookService.js').WebhookService} webhookService
+   * @param {import('../models/Settings.js').Settings} settings
    */
-  constructor(state, messageBus, webhookService) {
+  constructor(state, messageBus, webhookService, settings) {
     this._state = state
     this._bus = messageBus
     this._webhook = webhookService
+    this._settings = settings
   }
 
   /**
@@ -63,6 +65,11 @@ export class CrawlOrchestrator {
         type: 'crawl-start',
         targetCount: remaining,
         seenTexts: this._state.seenTexts,
+        settings: {
+          scrollDelayMin: this._settings.scrollDelayMin,
+          scrollDelayMax: this._settings.scrollDelayMax,
+          enabledFields: this._settings.enabledFields,
+        },
       })
     } catch (error) {
       this._logError(`오류: ${error.message}`)
@@ -101,7 +108,11 @@ export class CrawlOrchestrator {
     }
 
     if (tweets.length > 0) {
-      await this._sendWebhook(tweets)
+      if (this._settings.useWebhook) {
+        await this._sendWebhook(tweets)
+      } else {
+        this._exportJson(tweets)
+      }
     }
 
     this._finish(!cancelled || tweets.length > 0)
@@ -131,6 +142,18 @@ export class CrawlOrchestrator {
     } else {
       this._logError(`웹훅 전송 일부 실패 (${failedChunks}/${totalChunks}건)`)
     }
+  }
+
+  _exportJson(tweets) {
+    const tweetData = tweets.map((t) => t.toJSON())
+    const payload = {
+      searchQuery: this._state.hashtag,
+      exportedAt: new Date().toISOString(),
+      count: tweetData.length,
+      data: tweetData,
+    }
+    this._log(`JSON 내보내기 준비 (${tweetData.length}개)`)
+    this._bus.send({ type: 'export-json', payload })
   }
 
   _finish(success) {

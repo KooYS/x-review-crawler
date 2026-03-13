@@ -16,11 +16,33 @@
       flex-direction: column;
       overflow: hidden;
     }
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
     h1 {
       font-size: 16px;
       font-weight: 700;
-      margin-bottom: 12px;
       color: #1d9bf0;
+    }
+    #settingsBtn {
+      background: none;
+      border: none;
+      color: #8b98a5;
+      cursor: pointer;
+      padding: 4px;
+      min-width: auto;
+      flex: none;
+      border-radius: 50%;
+      line-height: 1;
+    }
+    #settingsBtn:hover { color: #e7e9ea; }
+    #settingsBtn svg {
+      width: 18px;
+      height: 18px;
+      display: block;
     }
     .field { margin-bottom: 12px; }
     label {
@@ -102,26 +124,216 @@
     .log-entry { padding: 2px 0; }
     .error { color: #f4212e; }
     .success { color: #00ba7c; }
+
+    /* 설정 패널 */
+    #settingsPanel {
+      display: none;
+      flex-direction: column;
+      flex: 1;
+      overflow-y: auto;
+    }
+    #settingsPanel.open { display: flex; }
+    #mainPanel.hidden { display: none; }
+    .settings-section {
+      margin-bottom: 16px;
+    }
+    .settings-section h2 {
+      font-size: 13px;
+      font-weight: 700;
+      color: #1d9bf0;
+      margin-bottom: 8px;
+      padding-bottom: 4px;
+      border-bottom: 1px solid #38444d;
+    }
+    .settings-field {
+      margin-bottom: 10px;
+    }
+    .settings-field label {
+      font-size: 12px;
+      color: #8b98a5;
+      margin-bottom: 4px;
+    }
+    .settings-field input[type="text"],
+    .settings-field input[type="number"] {
+      width: 100%;
+      padding: 6px 8px;
+      border: 1px solid #38444d;
+      border-radius: 6px;
+      background: #1e2732;
+      color: #e7e9ea;
+      font-size: 13px;
+    }
+    .delay-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    .delay-row input {
+      flex: 1;
+    }
+    .delay-row span {
+      font-size: 12px;
+      color: #8b98a5;
+      white-space: nowrap;
+    }
+    .field-toggle {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 6px 0;
+      border-bottom: 1px solid #1e2732;
+    }
+    .field-toggle label {
+      margin: 0;
+      font-size: 13px;
+      color: #e7e9ea;
+      cursor: pointer;
+    }
+    .toggle-switch {
+      position: relative;
+      display: inline-block;
+      width: 36px;
+      height: 20px;
+      flex-shrink: 0;
+      cursor: pointer;
+    }
+    .toggle-switch input {
+      opacity: 0;
+      width: 100%;
+      height: 100%;
+      position: absolute;
+      inset: 0;
+      margin: 0;
+      cursor: pointer;
+      z-index: 1;
+    }
+    .toggle-slider {
+      position: absolute;
+      inset: 0;
+      background: #38444d;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+    .toggle-slider::before {
+      content: '';
+      position: absolute;
+      width: 16px;
+      height: 16px;
+      left: 2px;
+      top: 2px;
+      background: #fff;
+      border-radius: 50%;
+      transition: transform 0.2s;
+    }
+    .toggle-switch input:checked + .toggle-slider {
+      background: #1d9bf0;
+    }
+    .toggle-switch input:checked + .toggle-slider::before {
+      transform: translateX(16px);
+    }
+    .settings-actions {
+      display: flex;
+      gap: 8px;
+      margin-top: auto;
+      padding-top: 12px;
+    }
+    .settings-actions button {
+      border-radius: 20px;
+      font-size: 13px;
+      padding: 8px;
+    }
+    #saveSettingsBtn { background: #1d9bf0; }
+    #saveSettingsBtn:hover { background: #1a8cd8; }
+    #cancelSettingsBtn { background: #536471; }
+    #cancelSettingsBtn:hover { background: #6b7d8a; }
+    .settings-note {
+      font-size: 11px;
+      color: #1d9bf0;
+      margin-top: 8px;
+    }
+    #webhookOptions.disabled {
+      opacity: 0.4;
+      pointer-events: none;
+    }
   </style>
 </head>
 <body>
-  <h1>X Review Crawler</h1>
-  <div class="field">
-    <label>검색어 (해시태그)</label>
-    <input type="text" id="hashtag" placeholder="#해시태그" value="#">
+  <div class="header">
+    <h1>X Review Crawler</h1>
+    <button id="settingsBtn" title="설정">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="3"/>
+        <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+      </svg>
+    </button>
   </div>
-  <div class="field">
-    <label>수집할 트윗 수</label>
-    <input type="number" id="tweetCount" value="50" min="1" max="500">
+  <!-- 메인 패널 -->
+  <div id="mainPanel">
+    <div class="field">
+      <label>검색어 (해시태그)</label>
+      <input type="text" id="hashtag" placeholder="#해시태그" value="#">
+    </div>
+    <div class="field">
+      <label>수집할 트윗 수</label>
+      <input type="number" id="tweetCount" value="50" min="1" max="500">
+    </div>
+    <div class="btn-group">
+      <button id="startBtn">새로 검색 수집</button>
+      <button id="collectHereBtn">지금 상태에서 이어서 수집</button>
+      <button id="stopBtn">중지</button>
+      <button id="resetBtn">초기화</button>
+    </div>
+    <div id="status"></div>
+    <div id="log"></div>
   </div>
-  <div class="btn-group">
-    <button id="startBtn">새로 검색 수집</button>
-    <button id="collectHereBtn">지금 상태에서 이어서 수집</button>
-    <button id="stopBtn">중지</button>
-    <button id="resetBtn">초기화</button>
+
+  <!-- 설정 패널 -->
+  <div id="settingsPanel">
+    <div class="settings-section">
+      <h2>결과 출력</h2>
+      <div class="field-toggle">
+        <label for="settingUseWebhook">Webhook 전송</label>
+        <div class="toggle-switch">
+          <input type="checkbox" id="settingUseWebhook" checked>
+          <span class="toggle-slider"></span>
+        </div>
+      </div>
+      <div id="webhookOptions">
+        <div class="settings-field">
+          <label>Webhook URL</label>
+          <input type="text" id="settingWebhookUrl" placeholder="https://...">
+        </div>
+        <div class="settings-field">
+          <label>전송 청크 사이즈</label>
+          <input type="number" id="settingChunkSize" min="1" max="100">
+        </div>
+      </div>
+      <p id="jsonExportNote" class="settings-note" style="display:none;">Webhook 비활성 시 수집 완료 후 JSON 파일로 다운로드됩니다.</p>
+    </div>
+
+    <div class="settings-section">
+      <h2>크롤링</h2>
+      <div class="settings-field">
+        <label>스크롤 딜레이 (ms)</label>
+        <div class="delay-row">
+          <input type="number" id="settingDelayMin" min="500" max="10000" step="500">
+          <span>~</span>
+          <input type="number" id="settingDelayMax" min="1000" max="15000" step="500">
+        </div>
+      </div>
+    </div>
+
+    <div class="settings-section">
+      <h2>수집 데이터 필드</h2>
+      <div id="fieldToggles"></div>
+    </div>
+
+    <div class="settings-actions">
+      <button id="saveSettingsBtn">저장</button>
+      <button id="cancelSettingsBtn">취소</button>
+    </div>
   </div>
-  <div id="status"></div>
-  <div id="log"></div>
   <script type="module" src="src/sidepanel.js"></script>
 </body>
 </html>

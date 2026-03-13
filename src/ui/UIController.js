@@ -1,3 +1,5 @@
+import { Settings } from '../models/Settings.js'
+
 /**
  * UI 컨트롤러
  * Sidepanel의 DOM 조작과 사용자 인터랙션을 관리
@@ -11,6 +13,10 @@ export class UIController {
     this._collectHereBtn = document.querySelector('#collectHereBtn')
     this._stopBtn = document.querySelector('#stopBtn')
     this._resetBtn = document.querySelector('#resetBtn')
+
+    this._mainPanel = document.querySelector('#mainPanel')
+    this._settingsPanel = document.querySelector('#settingsPanel')
+    this._settingsBtn = document.querySelector('#settingsBtn')
 
     this._bindEvents()
     this._restoreState()
@@ -73,6 +79,10 @@ export class UIController {
     this._collectHereBtn.addEventListener('click', () => this._onCollectHere())
     this._stopBtn.addEventListener('click', () => this._onStop())
     this._resetBtn.addEventListener('click', () => this._onReset())
+
+    this._settingsBtn.addEventListener('click', () => this._openSettings())
+    document.querySelector('#saveSettingsBtn').addEventListener('click', () => this._saveSettings())
+    document.querySelector('#cancelSettingsBtn').addEventListener('click', () => this._closeSettings())
   }
 
   async _onStart() {
@@ -122,6 +132,99 @@ export class UIController {
     this._showIdleUI(false)
   }
 
+  // --- 설정 패널 ---
+
+  async _openSettings() {
+    const settings = await Settings.load()
+
+    const useWebhookEl = document.querySelector('#settingUseWebhook')
+    useWebhookEl.checked = settings.useWebhook
+    document.querySelector('#settingWebhookUrl').value = settings.webhookUrl
+    document.querySelector('#settingChunkSize').value = settings.chunkSize
+    document.querySelector('#settingDelayMin').value = settings.scrollDelayMin
+    document.querySelector('#settingDelayMax').value = settings.scrollDelayMax
+
+    this._updateWebhookUI(settings.useWebhook)
+
+    // 기존 리스너 제거 후 등록
+    if (this._webhookToggleHandler) {
+      useWebhookEl.removeEventListener('change', this._webhookToggleHandler)
+    }
+    this._webhookToggleHandler = (e) => this._updateWebhookUI(e.target.checked)
+    useWebhookEl.addEventListener('change', this._webhookToggleHandler)
+
+    this._renderFieldToggles(settings.fields)
+
+    this._mainPanel.classList.add('hidden')
+    this._settingsPanel.classList.add('open')
+  }
+
+  _updateWebhookUI(enabled) {
+    const options = document.querySelector('#webhookOptions')
+    const note = document.querySelector('#jsonExportNote')
+    options.classList.toggle('disabled', !enabled)
+    note.style.display = enabled ? 'none' : 'block'
+  }
+
+  _renderFieldToggles(fields) {
+    const container = document.querySelector('#fieldToggles')
+    container.innerHTML = ''
+
+    for (const [key, enabled] of Object.entries(fields)) {
+      const label = Settings.FIELD_LABELS[key] || key
+      const row = document.createElement('div')
+      row.className = 'field-toggle'
+      row.innerHTML = `
+        <label for="field_${key}">${label}</label>
+        <div class="toggle-switch">
+          <input type="checkbox" id="field_${key}" data-field="${key}" ${enabled ? 'checked' : ''}>
+          <span class="toggle-slider"></span>
+        </div>
+      `
+      container.appendChild(row)
+    }
+  }
+
+  async _saveSettings() {
+    const settings = new Settings({
+      useWebhook: document.querySelector('#settingUseWebhook').checked,
+      webhookUrl: document.querySelector('#settingWebhookUrl').value.trim(),
+      chunkSize: Number.parseInt(document.querySelector('#settingChunkSize').value, 10),
+      scrollDelayMin: Number.parseInt(document.querySelector('#settingDelayMin').value, 10),
+      scrollDelayMax: Number.parseInt(document.querySelector('#settingDelayMax').value, 10),
+      fields: this._getFieldValues(),
+    })
+
+    await settings.save()
+    chrome.runtime.sendMessage({ type: 'settings-updated' })
+    this._closeSettings()
+  }
+
+  _getFieldValues() {
+    const fields = {}
+    for (const checkbox of document.querySelectorAll('#fieldToggles input[type="checkbox"]')) {
+      fields[checkbox.dataset.field] = checkbox.checked
+    }
+    return fields
+  }
+
+  _closeSettings() {
+    this._settingsPanel.classList.remove('open')
+    this._mainPanel.classList.remove('hidden')
+  }
+
+  // --- JSON 다운로드 ---
+
+  _downloadJson(payload) {
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `tweets-${payload.searchQuery || 'export'}-${Date.now()}.json`
+    a.click()
+    URL.revokeObjectURL(url)
+  }
+
   // --- Background 상태 복원 ---
 
   _restoreState() {
@@ -150,6 +253,9 @@ export class UIController {
     chrome.runtime.onMessage.addListener((msg) => {
       if (msg.type === 'log') this._addLog(msg.text, msg.level)
       if (msg.type === 'status') this._setStatus(msg.text)
+      if (msg.type === 'export-json') {
+        this._downloadJson(msg.payload)
+      }
       if (msg.type === 'done') {
         this._setStatus(
           msg.success ? '크롤링 완료!' : '크롤링 실패',

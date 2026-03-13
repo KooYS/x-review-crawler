@@ -4,8 +4,10 @@
  * TweetParser에 의존
  */
 class TweetCrawler {
-  constructor(parser) {
+  constructor(parser, { scrollDelayMin = 2000, scrollDelayMax = 5000 } = {}) {
     this._parser = parser
+    this._scrollDelayMin = scrollDelayMin
+    this._scrollDelayMax = scrollDelayMax
     this._cancelled = false
     this._cancelResolve = null
   }
@@ -28,6 +30,9 @@ class TweetCrawler {
     let lastHeight = 0
     let noNewCount = 0
 
+    const randomDelay = () =>
+      Math.random() * (this._scrollDelayMax - this._scrollDelayMin) + this._scrollDelayMin
+
     while (collected.length < targetCount && !this._cancelled) {
       const articles = document.querySelectorAll('article[data-testid="tweet"]')
 
@@ -38,9 +43,12 @@ class TweetCrawler {
         try {
           const tweet = this._parser.parse(article)
           if (!tweet) continue
-          if (seenTexts.has(tweet.text)) continue
 
-          seenTexts.add(tweet.text)
+          const text = tweet._text
+          if (seenTexts.has(text)) continue
+
+          seenTexts.add(text)
+          delete tweet._text
           collected.push(tweet)
           newCount++
 
@@ -64,7 +72,7 @@ class TweetCrawler {
       }
 
       window.scrollTo(0, document.body.scrollHeight)
-      await this._cancellableSleep(Math.random() * 3000 + 2000)
+      await this._cancellableSleep(randomDelay())
 
       if (this._cancelled) break
 

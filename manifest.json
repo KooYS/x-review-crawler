@@ -3,7 +3,7 @@
   "name": "X Review Crawler",
   "version": "1.0.0",
   "description": "X(Twitter) 트윗 크롤러 확장프로그램",
-  "permissions": ["activeTab", "scripting", "tabs", "sidePanel"],
+  "permissions": ["activeTab", "scripting", "tabs", "sidePanel", "storage"],
   "host_permissions": ["<all_urls>"],
   "action": {
     "default_icon": {

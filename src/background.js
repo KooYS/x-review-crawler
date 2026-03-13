@@ -1,15 +1,22 @@
 import { CrawlState } from './models/CrawlState.js'
+import { Settings } from './models/Settings.js'
 import { MessageBus } from './messaging/MessageBus.js'
 import { WebhookService } from './services/WebhookService.js'
 import { CrawlOrchestrator } from './services/CrawlOrchestrator.js'
 
-const WEBHOOK_URL = 'https://shop.duckzill.com/api/twitter_scrap_webhook.php'
-
 // --- 의존성 조립 (Composition Root) ---
 const state = new CrawlState()
 const messageBus = new MessageBus()
-const webhookService = new WebhookService(WEBHOOK_URL)
-const orchestrator = new CrawlOrchestrator(state, messageBus, webhookService)
+let settings = new Settings()
+let webhookService = new WebhookService(settings.webhookUrl, { chunkSize: settings.chunkSize })
+let orchestrator = new CrawlOrchestrator(state, messageBus, webhookService, settings)
+
+// 초기 설정 로드
+Settings.load().then((loaded) => {
+  settings = loaded
+  webhookService = new WebhookService(settings.webhookUrl, { chunkSize: settings.chunkSize })
+  orchestrator = new CrawlOrchestrator(state, messageBus, webhookService, settings)
+})
 
 // --- 아이콘 클릭 → 사이드패널 열기 ---
 chrome.action.onClicked.addListener((tab) => {
@@ -51,5 +58,12 @@ messageBus.on('crawl-progress', (msg) => {
 
 messageBus.on('crawl-result', (msg) => {
   orchestrator.handleResult(msg.tweets, msg.cancelled)
+  return { ok: true }
+})
+
+messageBus.on('settings-updated', async () => {
+  settings = await Settings.load()
+  webhookService = new WebhookService(settings.webhookUrl, { chunkSize: settings.chunkSize })
+  orchestrator = new CrawlOrchestrator(state, messageBus, webhookService, settings)
   return { ok: true }
 })
