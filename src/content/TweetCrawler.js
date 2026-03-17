@@ -1,7 +1,7 @@
 /**
- * 트윗 크롤러
- * 스크롤 + 수집 루프를 관리하며, 취소 가능한 비동기 크롤링을 수행
- * TweetParser에 의존
+ * Tweet crawler
+ * Manages scroll + collection loop with cancellable async crawling
+ * Depends on TweetParser
  */
 class TweetCrawler {
   constructor(parser, { scrollDelayMin = 2000, scrollDelayMax = 5000 } = {}) {

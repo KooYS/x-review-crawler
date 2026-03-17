@@ -1,7 +1,7 @@
 /**
- * Content Script 진입점
- * TweetParser, TweetCrawler가 먼저 로드된 상태에서 실행
- * (executeScript files 순서로 보장)
+ * Content script entry point
+ * Runs after TweetParser and TweetCrawler are loaded
+ * (order guaranteed by executeScript files)
  */
 ;(() => {
   let crawler = null

@@ -1,6 +1,6 @@
 /**
- * 웹훅 전송 서비스
- * 크롤링된 트윗 데이터를 외부 API로 전송하는 책임
+ * Webhook transmission service
+ * Responsible for sending crawled tweet data to an external API
  */
 export class WebhookService {
   constructor(webhookUrl, { chunkSize = 10 } = {}) {
@@ -9,9 +9,9 @@ export class WebhookService {
   }
 
   /**
-   * 트윗 데이터를 청크 단위로 웹훅 전송
-   * @param {Array} tweets - 전송할 트윗 목록
-   * @param {string} searchQuery - 검색어
+   * Send tweet data to webhook in chunks
+   * @param {Array} tweets - tweets to send
+   * @param {string} searchQuery - search query
    * @param {object} callbacks - { onProgress, onSuccess, onError }
    * @returns {{ totalChunks: number, failedChunks: number }}
    */

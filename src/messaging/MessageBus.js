@@ -1,6 +1,6 @@
 /**
- * Chrome 메시징 추상화 레이어
- * background ↔ sidepanel/content 간 메시지 통신을 캡슐화
+ * Chrome messaging abstraction layer
+ * Encapsulates message communication between background ↔ sidepanel/content
  */
 export class MessageBus {
   constructor() {
@@ -9,23 +9,23 @@ export class MessageBus {
   }
 
   /**
-   * 메시지 타입별 핸들러 등록
-   * @param {string} type - 메시지 타입
-   * @param {(msg: any, sender: any) => any} handler - 핸들러 (반환값이 sendResponse로 전달)
+   * Register a handler for a message type
+   * @param {string} type - message type
+   * @param {(msg: any, sender: any) => any} handler - handler (return value is passed to sendResponse)
    */
   on(type, handler) {
     this._handlers.set(type, handler)
   }
 
   /**
-   * 메시지 전송 (fire-and-forget)
+   * Send message (fire-and-forget)
    */
   send(message) {
     chrome.runtime.sendMessage(message).catch(() => {})
   }
 
   /**
-   * 특정 탭에 메시지 전송
+   * Send message to a specific tab
    */
   sendToTab(tabId, message) {
     return chrome.tabs.sendMessage(tabId, message)

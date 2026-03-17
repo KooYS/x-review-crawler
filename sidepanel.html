@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ko">
+<html lang="en">
 <head>
   <meta charset="UTF-8">
   <style>
@@ -125,7 +125,7 @@
     .error { color: #f4212e; }
     .success { color: #00ba7c; }
 
-    /* 설정 패널 */
+    /* Settings panel */
     #settingsPanel {
       display: none;
       flex-direction: column;
@@ -261,39 +261,39 @@
 <body>
   <div class="header">
     <h1>X Review Crawler</h1>
-    <button id="settingsBtn" title="설정">
+    <button id="settingsBtn" title="Settings">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <circle cx="12" cy="12" r="3"/>
         <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
       </svg>
     </button>
   </div>
-  <!-- 메인 패널 -->
+  <!-- Main panel -->
   <div id="mainPanel">
     <div class="field">
-      <label>검색어 (해시태그)</label>
-      <input type="text" id="hashtag" placeholder="#해시태그" value="#">
+      <label>Search Query (Hashtag)</label>
+      <input type="text" id="hashtag" placeholder="#hashtag" value="#">
     </div>
     <div class="field">
-      <label>수집할 트윗 수</label>
+      <label>Number of Tweets</label>
       <input type="number" id="tweetCount" value="50" min="1" max="500">
     </div>
     <div class="btn-group">
-      <button id="startBtn">새로 검색 수집</button>
-      <button id="collectHereBtn">지금 상태에서 이어서 수집</button>
-      <button id="stopBtn">중지</button>
-      <button id="resetBtn">초기화</button>
+      <button id="startBtn">New Search</button>
+      <button id="collectHereBtn">Collect from Here</button>
+      <button id="stopBtn">Stop</button>
+      <button id="resetBtn">Reset</button>
     </div>
     <div id="status"></div>
     <div id="log"></div>
   </div>
 
-  <!-- 설정 패널 -->
+  <!-- Settings panel -->
   <div id="settingsPanel">
     <div class="settings-section">
-      <h2>결과 출력</h2>
+      <h2>Output</h2>
       <div class="field-toggle">
-        <label for="settingUseWebhook">Webhook 전송</label>
+        <label for="settingUseWebhook">Send via Webhook</label>
         <div class="toggle-switch">
           <input type="checkbox" id="settingUseWebhook" checked>
           <span class="toggle-slider"></span>
@@ -305,17 +305,17 @@
           <input type="text" id="settingWebhookUrl" placeholder="https://...">
         </div>
         <div class="settings-field">
-          <label>전송 청크 사이즈</label>
+          <label>Chunk Size</label>
           <input type="number" id="settingChunkSize" min="1" max="100">
         </div>
       </div>
-      <p id="jsonExportNote" class="settings-note" style="display:none;">Webhook 비활성 시 수집 완료 후 JSON 파일로 다운로드됩니다.</p>
+      <p id="jsonExportNote" class="settings-note" style="display:none;">When webhook is disabled, results will be downloaded as a JSON file.</p>
     </div>
 
     <div class="settings-section">
-      <h2>크롤링</h2>
+      <h2>Crawling</h2>
       <div class="settings-field">
-        <label>스크롤 딜레이 (ms)</label>
+        <label>Scroll Delay (ms)</label>
         <div class="delay-row">
           <input type="number" id="settingDelayMin" min="500" max="10000" step="500">
           <span>~</span>
@@ -325,13 +325,14 @@
     </div>
 
     <div class="settings-section">
-      <h2>수집 데이터 필드</h2>
+      <h2>Data Fields</h2>
       <div id="fieldToggles"></div>
+      <p id="videoNote" class="settings-note" style="display:none;">Video URLs may not be fully captured. X streams videos via HLS, so only videos loaded during scrolling can be detected.</p>
     </div>
 
     <div class="settings-actions">
-      <button id="saveSettingsBtn">저장</button>
-      <button id="cancelSettingsBtn">취소</button>
+      <button id="saveSettingsBtn">Save</button>
+      <button id="cancelSettingsBtn">Cancel</button>
     </div>
   </div>
   <script type="module" src="src/sidepanel.js"></script>

@@ -1,6 +1,6 @@
 /**
- * 크롤링 상태 관리 모델
- * 크롤링 진행 상태를 캡슐화하고 상태 전이 메서드를 제공
+ * Crawl state management model
+ * Encapsulates crawling progress state and provides state transition methods
  */
 export class CrawlState {
   constructor() {

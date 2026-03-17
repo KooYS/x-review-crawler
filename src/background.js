@@ -3,27 +3,29 @@ import { Settings } from './models/Settings.js'
 import { MessageBus } from './messaging/MessageBus.js'
 import { WebhookService } from './services/WebhookService.js'
 import { CrawlOrchestrator } from './services/CrawlOrchestrator.js'
+import { VideoCapture } from './services/VideoCapture.js'
 
-// --- 의존성 조립 (Composition Root) ---
+// --- Composition Root ---
 const state = new CrawlState()
 const messageBus = new MessageBus()
+const videoCapture = new VideoCapture()
 let settings = new Settings()
 let webhookService = new WebhookService(settings.webhookUrl, { chunkSize: settings.chunkSize })
-let orchestrator = new CrawlOrchestrator(state, messageBus, webhookService, settings)
+let orchestrator = new CrawlOrchestrator(state, messageBus, webhookService, settings, videoCapture)
 
-// 초기 설정 로드
+// Load initial settings
 Settings.load().then((loaded) => {
   settings = loaded
   webhookService = new WebhookService(settings.webhookUrl, { chunkSize: settings.chunkSize })
-  orchestrator = new CrawlOrchestrator(state, messageBus, webhookService, settings)
+  orchestrator = new CrawlOrchestrator(state, messageBus, webhookService, settings, videoCapture)
 })
 
-// --- 아이콘 클릭 → 사이드패널 열기 ---
+// --- Icon click → Open side panel ---
 chrome.action.onClicked.addListener((tab) => {
   chrome.sidePanel.open({ windowId: tab.windowId })
 })
 
-// --- 메시지 라우팅 ---
+// --- Message routing ---
 messageBus.on('get-state', () => state.toSnapshot())
 
 messageBus.on('start-crawling', (msg) => {
@@ -64,6 +66,6 @@ messageBus.on('crawl-result', (msg) => {
 messageBus.on('settings-updated', async () => {
   settings = await Settings.load()
   webhookService = new WebhookService(settings.webhookUrl, { chunkSize: settings.chunkSize })
-  orchestrator = new CrawlOrchestrator(state, messageBus, webhookService, settings)
+  orchestrator = new CrawlOrchestrator(state, messageBus, webhookService, settings, videoCapture)
   return { ok: true }
 })
