@@ -1,7 +1,7 @@
 /**
- * 트윗 DOM 파서
- * article 요소에서 트윗 데이터를 추출하는 책임
- * enabledFields에 따라 필요한 필드만 수집 (overfetching 방지)
+ * Tweet DOM parser
+ * Responsible for extracting tweet data from article elements
+ * Collects only necessary fields based on enabledFields (prevents overfetching)
  */
 class TweetParser {
   constructor(enabledFields = null) {
@@ -16,13 +16,11 @@ class TweetParser {
     const textEl = article.querySelector('[data-testid="tweetText"]')
     const text = textEl?.innerText || ''
 
-    // image 필드가 활성일 때만 이미지 필터링 적용
-    if (this._isEnabled('image')) {
-      const images = article.querySelectorAll('[data-testid="tweetPhoto"] img')
-      const imageUrls = Array.from(images)
-        .map((img) => img.src)
-        .filter(Boolean)
-      if (imageUrls.length === 0) return null
+    // Only collect tweets that have media (images or videos)
+    if (this._isEnabled('image') || this._isEnabled('video')) {
+      const hasImages = article.querySelectorAll('[data-testid="tweetPhoto"] img').length > 0
+      const hasVideos = article.querySelectorAll('[data-testid="videoPlayer"]').length > 0
+      if (!hasImages && !hasVideos) return null
     }
 
     const tweet = {}
@@ -60,12 +58,20 @@ class TweetParser {
         .filter(Boolean)
     }
 
-    if (this._isEnabled('link')) {
-      const linkEl = article.querySelector('[data-testid="User-Name"] a[role="link"][dir="ltr"]')
-      tweet.link = linkEl?.getAttribute('href') || ''
+    if (this._isEnabled('video')) {
+      const videos = article.querySelectorAll('[data-testid="videoPlayer"] video')
+      tweet._videoPosterUrls = Array.from(videos)
+        .map((v) => v.poster || '')
+        .filter(Boolean)
     }
 
-    // 중복 체크를 위해 text는 항상 내부적으로 반환
+    if (this._isEnabled('link')) {
+      const linkEl = article.querySelector('[data-testid="User-Name"] a[role="link"][dir="ltr"]')
+      const href = linkEl?.getAttribute('href') || ''
+      tweet.link = href && !href.startsWith('http') ? `https://x.com${href}` : href
+    }
+
+    // Always return text internally for duplicate checking
     tweet._text = text
 
     return tweet

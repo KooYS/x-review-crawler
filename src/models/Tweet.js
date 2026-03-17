@@ -1,14 +1,15 @@
 /**
- * 트윗 도메인 모델
- * 크롤링된 트윗 데이터의 구조를 정의
+ * Tweet domain model
+ * Defines the structure of crawled tweet data
  */
 export class Tweet {
-  constructor({ text, author, timestamp, engagement, image, link }) {
+  constructor({ text, author, timestamp, engagement, image, video, link }) {
     this.text = text
     this.author = author
     this.timestamp = timestamp
     this.engagement = engagement
     this.image = image
+    this.video = video
     this.link = link
   }
 
@@ -22,18 +23,21 @@ export class Tweet {
         retweets: raw.engagement?.retweets ?? '0',
       },
       image: raw.image ?? [],
+      video: raw.video ?? [],
       link: raw.link ?? '',
     })
   }
 
   toJSON() {
-    return {
+    const json = {
       text: this.text,
       author: this.author,
       timestamp: this.timestamp,
       engagement: this.engagement,
-      image: this.image,
       link: this.link,
     }
+    if (this.image?.length > 0) json.image = this.image
+    if (this.video?.length > 0) json.video = this.video
+    return json
   }
 }

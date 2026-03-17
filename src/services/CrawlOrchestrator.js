@@ -1,9 +1,10 @@
 import { Tweet } from '../models/Tweet.js'
+import { VideoCapture } from './VideoCapture.js'
 
 /**
- * 크롤링 오케스트레이터
- * 크롤링의 전체 흐름을 조율하는 서비스 레이어
- * - 탭 네비게이션 → content script 주입 → 크롤링 시작 → 결과 수집 → 웹훅 전송
+ * Crawl orchestrator
+ * Service layer that coordinates the entire crawling flow
+ * - Tab navigation → content script injection → crawl start → result collection → webhook transmission
  */
 export class CrawlOrchestrator {
   /**
@@ -11,12 +12,14 @@ export class CrawlOrchestrator {
    * @param {import('../messaging/MessageBus.js').MessageBus} messageBus
    * @param {import('./WebhookService.js').WebhookService} webhookService
    * @param {import('../models/Settings.js').Settings} settings
+   * @param {import('./VideoCapture.js').VideoCapture} videoCapture
    */
-  constructor(state, messageBus, webhookService, settings) {
+  constructor(state, messageBus, webhookService, settings, videoCapture) {
     this._state = state
     this._bus = messageBus
     this._webhook = webhookService
     this._settings = settings
+    this._videoCapture = videoCapture
   }
 
   /**
@@ -27,14 +30,18 @@ export class CrawlOrchestrator {
       this._state.startNew({ tabId, hashtag, tweetCount })
     } else if (mode === 'resume') {
       this._state.startResume({ tabId, tweetCount })
-      this._log(`이전 수집 데이터: ${this._state.tweets.length}개 유지`)
+      this._log(`Keeping previous data: ${this._state.tweets.length} tweets`)
     } else {
       this._state.startHere({ tabId, hashtag, tweetCount })
     }
 
+    if (this._settings.enabledFields.includes('video')) {
+      this._videoCapture.start(tabId)
+    }
+
     const remaining = mode === 'resume' ? this._state.remaining : tweetCount
     if (remaining <= 0) {
-      this._log('이미 목표 수집량에 도달했습니다.')
+      this._log('Target already reached.')
       this._finish(true)
       return
     }
@@ -46,9 +53,9 @@ export class CrawlOrchestrator {
         await this._waitForTabLoad(tabId)
       }
 
-      if (hashtag) this._log(`검색어: ${hashtag}`)
-      this._log(`목표 수집량: ${tweetCount}개 (잔여: ${remaining}개)`)
-      this._setStatus('크롤링 중...')
+      if (hashtag) this._log(`Query: ${hashtag}`)
+      this._log(`Target: ${tweetCount} tweets (remaining: ${remaining})`)
+      this._setStatus('Crawling...')
 
       await chrome.scripting.executeScript({
         target: { tabId },
@@ -72,7 +79,8 @@ export class CrawlOrchestrator {
         },
       })
     } catch (error) {
-      this._logError(`오류: ${error.message}`)
+      this._logError(`Error: ${error.message}`)
+      this._videoCapture.stop()
       this._finish(false)
     }
   }
@@ -83,12 +91,12 @@ export class CrawlOrchestrator {
 
     try {
       await this._bus.sendToTab(tabId, { type: 'crawl-stop' })
-      this._log('크롤링 중지 요청...')
-      this._setStatus('중지 중...')
+      this._log('Requesting stop...')
+      this._setStatus('Stopping...')
 
       setTimeout(() => {
         if (this._state.running) {
-          this._log('강제 중지됨')
+          this._log('Force stopped')
           this._finish(false)
         }
       }, 3000)
@@ -98,13 +106,24 @@ export class CrawlOrchestrator {
   }
 
   async handleResult(newTweets, cancelled) {
-    const tweets = newTweets.map((t) => Tweet.fromRaw(t))
+    const tweets = newTweets.map((t) => {
+      const tweet = Tweet.fromRaw(t)
+      const posterUrls = t._videoPosterUrls || []
+      if (posterUrls.length > 0) {
+        const resolved = this._videoCapture.resolveVideos(posterUrls)
+        tweet.video = posterUrls
+          .map((poster) => resolved[poster] || null)
+          .filter(Boolean)
+      }
+      return tweet
+    })
+    this._videoCapture.stop()
     this._state.addTweets(tweets)
 
     if (cancelled) {
-      this._log(`크롤링 중지됨 (이번 ${tweets.length}개, 누적 ${this._state.tweets.length}개)`)
+      this._log(`Crawling stopped (this batch: ${tweets.length}, total: ${this._state.tweets.length})`)
     } else {
-      this._log(`수집 완료 (이번 ${tweets.length}개, 누적 ${this._state.tweets.length}개)`)
+      this._log(`Collection complete (this batch: ${tweets.length}, total: ${this._state.tweets.length})`)
     }
 
     if (tweets.length > 0) {
@@ -120,7 +139,7 @@ export class CrawlOrchestrator {
 
   handleProgress(collected) {
     this._state.updateProgress(collected)
-    this._log(`수집 중: ${this._state.collected}/${this._state.target}`)
+    this._log(`Collecting: ${this._state.collected}/${this._state.target}`)
   }
 
   // --- Private ---
@@ -131,16 +150,16 @@ export class CrawlOrchestrator {
       tweetData,
       this._state.hashtag,
       {
-        onProgress: (chunk, total) => this._setStatus(`웹훅 전송 중... (${chunk}/${total})`),
-        onSuccess: (chunk, total, count) => this._log(`웹훅 전송 ${chunk}/${total} 성공 (${count}개)`),
+        onProgress: (chunk, total) => this._setStatus(`Sending webhook... (${chunk}/${total})`),
+        onSuccess: (chunk, total, count) => this._log(`Webhook ${chunk}/${total} sent (${count} tweets)`),
         onError: (msg) => this._logError(msg),
       },
     )
 
     if (failedChunks === 0) {
-      this._log(`웹훅 전송 완료 (${totalChunks}건)`)
+      this._log(`Webhook complete (${totalChunks} chunks)`)
     } else {
-      this._logError(`웹훅 전송 일부 실패 (${failedChunks}/${totalChunks}건)`)
+      this._logError(`Webhook partially failed (${failedChunks}/${totalChunks} chunks)`)
     }
   }
 
@@ -152,7 +171,7 @@ export class CrawlOrchestrator {
       count: tweetData.length,
       data: tweetData,
     }
-    this._log(`JSON 내보내기 준비 (${tweetData.length}개)`)
+    this._log(`Preparing JSON export (${tweetData.length} tweets)`)
     this._bus.send({ type: 'export-json', payload })
   }
 

@@ -1,11 +1,11 @@
 /**
- * 설정 도메인 모델
- * 크롤링/웹훅/데이터 필드 설정의 기본값과 직렬화를 관리
+ * Settings domain model
+ * Manages defaults and serialization for crawling/webhook/data field settings
  */
 export class Settings {
   static DEFAULTS = {
-    useWebhook: true,
-    webhookUrl: 'https://shop.duckzill.com/api/twitter_scrap_webhook.php',
+    useWebhook: false,
+    webhookUrl: '',
     chunkSize: 10,
     scrollDelayMin: 2000,
     scrollDelayMax: 5000,
@@ -16,18 +16,20 @@ export class Settings {
       likes: true,
       retweets: true,
       image: true,
+      video: false,
       link: true,
     },
   }
 
   static FIELD_LABELS = {
-    text: '본문',
-    author: '작성자',
-    timestamp: '작성일시',
-    likes: '좋아요 수',
-    retweets: '리트윗 수',
-    image: '이미지',
-    link: '링크',
+    text: 'Text',
+    author: 'Author',
+    timestamp: 'Timestamp',
+    likes: 'Likes',
+    retweets: 'Retweets',
+    image: 'Image',
+    video: 'Video',
+    link: 'Link',
   }
 
   constructor(data = {}) {

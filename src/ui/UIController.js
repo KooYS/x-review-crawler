@@ -1,9 +1,9 @@
 import { Settings } from '../models/Settings.js'
 
 /**
- * UI 컨트롤러
- * Sidepanel의 DOM 조작과 사용자 인터랙션을 관리
- * background와의 메시지 통신을 통해 상태를 동기화
+ * UI controller
+ * Manages DOM manipulation and user interaction in the sidepanel
+ * Synchronizes state through message communication with background
  */
 export class UIController {
   constructor() {
@@ -23,7 +23,7 @@ export class UIController {
     this._listenMessages()
   }
 
-  // --- UI 상태 변경 ---
+  // --- UI state changes ---
 
   _setStatus(text, type = '') {
     this._statusEl.textContent = text
@@ -53,16 +53,16 @@ export class UIController {
     this._resetBtn.style.display = canResume ? 'block' : 'none'
   }
 
-  // --- 입력 검증 ---
+  // --- Input validation ---
 
   _getHashtag() {
     const hashtag = document.querySelector('#hashtag').value.trim()
     if (!hashtag || hashtag === '#') {
-      alert('검색어를 입력하세요')
+      alert('Please enter a search query')
       return null
     }
     if (!hashtag.startsWith('#')) {
-      alert('검색어 앞에 #을 입력하세요')
+      alert('Search query must start with #')
       return null
     }
     return hashtag
@@ -72,7 +72,7 @@ export class UIController {
     return Number.parseInt(document.querySelector('#tweetCount').value, 10)
   }
 
-  // --- 이벤트 바인딩 ---
+  // --- Event binding ---
 
   _bindEvents() {
     this._startBtn.addEventListener('click', () => this._onStart())
@@ -90,7 +90,7 @@ export class UIController {
     if (!hashtag) return
 
     this._logEl.innerHTML = ''
-    this._setStatus('시작 중...')
+    this._setStatus('Starting...')
     this._showRunningUI()
 
     const [tab] = await chrome.tabs.query({ active: true, currentWindow: true })
@@ -107,7 +107,7 @@ export class UIController {
     if (!hashtag) return
 
     this._logEl.innerHTML = ''
-    this._setStatus('현재 페이지에서 수집 중...')
+    this._setStatus('Collecting from current page...')
     this._showRunningUI()
 
     const [tab] = await chrome.tabs.query({ active: true, currentWindow: true })
@@ -121,7 +121,7 @@ export class UIController {
 
   _onStop() {
     chrome.runtime.sendMessage({ type: 'stop-crawling' })
-    this._setStatus('중지 요청 중...')
+    this._setStatus('Requesting stop...')
     this._stopBtn.disabled = true
   }
 
@@ -132,7 +132,7 @@ export class UIController {
     this._showIdleUI(false)
   }
 
-  // --- 설정 패널 ---
+  // --- Settings panel ---
 
   async _openSettings() {
     const settings = await Settings.load()
@@ -146,7 +146,7 @@ export class UIController {
 
     this._updateWebhookUI(settings.useWebhook)
 
-    // 기존 리스너 제거 후 등록
+    // Remove existing listener before registering
     if (this._webhookToggleHandler) {
       useWebhookEl.removeEventListener('change', this._webhookToggleHandler)
     }
@@ -170,6 +170,8 @@ export class UIController {
     const container = document.querySelector('#fieldToggles')
     container.innerHTML = ''
 
+    const videoNote = document.querySelector('#videoNote')
+
     for (const [key, enabled] of Object.entries(fields)) {
       const label = Settings.FIELD_LABELS[key] || key
       const row = document.createElement('div')
@@ -182,6 +184,13 @@ export class UIController {
         </div>
       `
       container.appendChild(row)
+
+      if (key === 'video') {
+        videoNote.style.display = enabled ? 'block' : 'none'
+        row.querySelector('input').addEventListener('change', (e) => {
+          videoNote.style.display = e.target.checked ? 'block' : 'none'
+        })
+      }
     }
   }
 
@@ -213,7 +222,7 @@ export class UIController {
     this._mainPanel.classList.remove('hidden')
   }
 
-  // --- JSON 다운로드 ---
+  // --- JSON download ---
 
   _downloadJson(payload) {
     const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' })
@@ -225,7 +234,7 @@ export class UIController {
     URL.revokeObjectURL(url)
   }
 
-  // --- Background 상태 복원 ---
+  // --- Restore background state ---
 
   _restoreState() {
     chrome.runtime.sendMessage({ type: 'get-state' }, (state) => {
@@ -247,7 +256,7 @@ export class UIController {
     })
   }
 
-  // --- Background 메시지 수신 ---
+  // --- Receive background messages ---
 
   _listenMessages() {
     chrome.runtime.onMessage.addListener((msg) => {
@@ -258,7 +267,7 @@ export class UIController {
       }
       if (msg.type === 'done') {
         this._setStatus(
-          msg.success ? '크롤링 완료!' : '크롤링 실패',
+          msg.success ? 'Crawling complete!' : 'Crawling failed',
           msg.success ? 'success' : 'error',
         )
         this._showIdleUI(msg.canResume)
